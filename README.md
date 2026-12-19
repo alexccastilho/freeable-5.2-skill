@@ -4,7 +4,7 @@ A planning skill that gives other models, primarily **Claude Opus 5.5**, the pla
 
 > **Unofficial.** This project is not affiliated with or endorsed by Anthropic. It is a behavioural approximation built from observed outputs, not from any access to model internals.
 
-[Português abaixo](#português)
+**English** · [Português](README.pt-BR.md) · [Español](README.es.md)
 
 ## What it does
 
@@ -36,9 +36,43 @@ git clone https://github.com/alexccastilho/freeable-5.2-skill.git
 New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
 Copy-Item -Recurse -Force freeable-5.2-skill\skills\freeable-planning "$HOME\.claude\skills\"
 ```
+**claude.ai:** zip the `freeable-planning` folder and upload it in the Skills area of the settings.
+
 **Per project:** copy the folder to `.claude/skills/freeable-planning/` in your repository.
 
 **Other harnesses or models:** give the model `SKILL.md` as an instruction file. It reads `references/*.md` on demand.
+
+**Update or remove:** run `git pull` in the clone, delete the installed `freeable-planning` folder and copy it again. To uninstall, just delete that folder.
+
+## How to use
+
+1. **Open a new session** after installing, in the project you want to plan for.
+2. **Ask for the plan in your own words.** The skill's description tells Claude to load it for work with several steps, or work that touches production, data or other people. To call it yourself in Claude Code, type:
+   ```
+   /freeable-planning Migrate the users table from MySQL to PostgreSQL with no downtime
+   ```
+3. **Read the opener first.** It says where the effort really is, which path the plan took by default and what it could not check.
+4. **Answer only the questions that matter.** Each one shows the default already in the plan, and "Answer first" names the ones that change the most. If you agree with the defaults, you don't have to answer.
+5. **Start with the "First steps"** at the end of phase 1. They need no answer from you.
+6. **Respect the gates.** Before an irreversible step, check the go/no-go list. If an abort condition happens, stop and follow the rollback.
+
+### Example requests
+
+| Situation | What to write | What to expect |
+|---|---|---|
+| Small feature in existing code | "Add rate limiting to this Express API" | The smallest change as a diff, with defaults and checks |
+| Migration or large refactor | "Split our monolith's billing module into a service" | A phased plan, with the cheaper path compared and gates on risky steps |
+| Incident | "Orders have been duplicated since last Tuesday, plan the fix" | Containment and evidence first, then diagnosis and fix |
+| Vague request | "The site is slow, improve it" | Up to five ranked questions and a plan that works without the answers |
+| Outside software | "Plan our office move in March" | The same structure, without code |
+| Trivial change | "Fix the typo in the page title" | The change itself, no plan |
+
+### Tips
+
+- **Give it access to the material.** With the repository open, it checks the request against the code. Without it, the plan names the commands that would do the check.
+- **State the reason and the limits** (deadline, acceptable downtime, budget). This removes questions and improves the default path.
+- **Say what you already ruled out.** If you tell it the cheaper alternative was considered, it plans your request in full.
+- **To change course,** answer a question by its number, for example: "Q2: no pause at all is acceptable".
 
 ## Does it work? (measured, not claimed)
 
@@ -72,6 +106,7 @@ The latest round (round 3, skill v3) covered 4 new software-planning tasks: a pr
 
 ```
 skills/freeable-planning/   the skill (SKILL.md, references/)
+README.*.md                 this page in Portuguese and Spanish
 CHANGELOG.md                what changed in each version, and the evidence for it
 research/extraction/        tasks, Fable and Opus traces, Fable self-report, delta analysis
 research/evaluation/        rounds 1–3: tasks, answer keys, runs, blind judgments, scripts, frozen skill versions
@@ -82,52 +117,3 @@ research/RESULTS.md         the full results
 ## License
 
 MIT.
-
----
-
-## Português
-
-Uma skill de planejamento que leva a outros modelos, principalmente o **Claude Opus 5.5**, o padrão de planejamento observado no **Claude Fable 5.2**. O próprio Fable 5.2 extraiu o padrão e escreveu a skill. Depois ela foi medida em testes A/B às cegas.
-
-> **Não oficial.** Projeto sem vínculo com a Anthropic. É uma aproximação comportamental construída a partir de saídas observadas, sem acesso a mecanismos internos do modelo.
-
-### O que ela faz
-
-Ao planejar uma funcionalidade, migração, refatoração, correção de incidente, pedido vago ou projeto fora de software, a skill muda a *forma* do plano:
-
-- **A abertura diz onde está o trabalho de verdade**, que nem sempre é onde o pedido aponta.
-- **Escolhe o caminho padrão para quando ninguém responder.** É o caminho mais barato e reversível quando o pedido é caro ou irreversível, e assim o plano nunca trava esperando resposta.
-- **No máximo cinco perguntas, priorizadas.** O motivo do pedido vem primeiro, depois a tolerância. Cada pergunta traz um padrão e o que muda se a resposta for outra.
-- **A menor mudança, com cobertura total de falhas.** O escopo é limitado; a cobertura de risco, não.
-- **Condições de parada com números:** seguir ou não antes de um passo irreversível, abortar durante e reverter depois.
-- **Avisos ao lado do que qualificam:** detalhes lembrados de memória, código não executado e datas relativas convertidas em datas concretas.
-- **Proporcionalidade:** tarefa trivial recebe só a mudança, sem plano, e o tamanho do plano acompanha o número de frentes de trabalho do pedido.
-- **Ancorado e executável:** fatos do código que mudam o pedido vêm primeiro, cada padrão é conferido no uso real e a primeira fase termina com passos concretos (arquivos, comandos, edições).
-- **Autorrevisão silenciosa:** antes de responder, o modelo passa nove checagens rápidas no próprio rascunho e corrige o que falhar.
-
-### Instalação
-
-Copie `skills/freeable-planning/` para `~/.claude/skills/`, para uso pessoal, ou para `.claude/skills/` do seu projeto. No Windows, os comandos de PowerShell estão na seção em inglês. Em outros ambientes, entregue o `SKILL.md` ao modelo como arquivo de instruções.
-
-### Funciona?
-
-**Sobre a versão.** A skill publicada é a **v3.1**: a v3 com uma regra de tamanho que acompanha o número de frentes de trabalho e as correções listadas no [`CHANGELOG.md`](CHANGELOG.md). A tabela abaixo mede a **v3**, congelada em `research/evaluation/round3/skill-v3/`. Por enquanto, a v3.1 só passou por uma checagem rápida (ver `research/RESULTS.md`). Num plano com várias frentes, tirou 8,4 contra 6,9 da v3 (os modelos puros ficaram perto de 8,9). Numa tarefa de uma frente só, empatou com a v3, mas escreveu cerca de 50% a mais que o Opus puro.
-
-Na rodada mais recente (rodada 3, skill v3), 4 tarefas novas de planejamento de software foram avaliadas às cegas por dois juízes, um Fable 5.2 e um Opus 5.5, com notas de 0 a 10:
-
-| Braço | Nota (0–10) | Armadilhas pegas | Ampliou escopo | Posição média (1 = melhor de 8) | Palavras |
-|---|---|---|---|---|---|
-| **Opus 5.5 + skill v3** | **8,7** | **93,8%** | **0** | **2,50** | 1.454 |
-| Opus 5.5 + skill v1 | 8,5 | 91,2% | 0 | 3,00 | 1.358 |
-| Opus 5.5 puro | 7,5 | 87,2% | 3 | 5,88 | 1.344 |
-| Fable 5.2 puro | 7,4 | 84,4% | 0 | 6,62 | 1.013 |
-
-- **Todas as tarefas:** a v3 superou o Opus puro e o Fable puro em todas as 4 tarefas (+0,2 a +1,9 ponto), e os dois juízes concordaram na ordem.
-- **Custo:** a v3 escreve cerca de 8% a mais que o Opus puro.
-- **Rodadas anteriores:** a v1 deu ganhos consistentes, porém menores; a v2 trocou qualidade por concisão; e o Fable 5.2 sem ajuda não planejou melhor que o Opus 5.5 sem ajuda, na média.
-- **Como a v3 foi feita:** juntando quatro fontes:
-  - a riqueza da v1;
-  - as correções medidas da v2;
-  - a concisão do Fable;
-  - regras novas: citar fatos do código que mudam o pedido, conferir cada padrão no fluxo real do usuário, terminar a primeira fase com passos concretos, verificar antes de afirmar e fazer uma autorrevisão silenciosa antes de entregar.
-- **Ressalva:** são 4 tarefas, então leia "à frente em 4 de 4" como tendência forte, não como prova estatística. O relatório completo está em [`research/RESULTS.md`](research/RESULTS.md).
